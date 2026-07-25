@@ -1,0 +1,330 @@
+import React, { useState } from 'react';
+import { X, Star, ShieldCheck, ShoppingBag, Heart, Check, Flame, RefreshCw, Box, Info, ChefHat } from 'lucide-react';
+import { Product, ProductWeightOption } from '../types';
+import { StoreService } from '../lib/storage';
+import { Hero3DCanvas } from './Hero3DCanvas';
+
+interface ProductModalProps {
+  product: Product;
+  onClose: () => void;
+  onAddToCart: (product: Product, weight: ProductWeightOption, quantity: number) => void;
+}
+
+export const ProductModal: React.FC<ProductModalProps> = ({
+  product,
+  onClose,
+  onAddToCart
+}) => {
+  const [selectedWeight, setSelectedWeight] = useState<ProductWeightOption>(product.weightOptions[0]);
+  const [quantity, setQuantity] = useState(1);
+  const [activeTab, setActiveTab] = useState<'360' | '3d' | 'nutrition'>('360');
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const [added, setAdded] = useState(false);
+  const [isWishlisted, setIsWishlisted] = useState(() => StoreService.getWishlist().includes(product.id));
+
+  const images = product.galleryImages.length > 0 ? product.galleryImages : [product.image];
+
+  const handleAddToCart = () => {
+    onAddToCart(product, selectedWeight, quantity);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+  };
+
+  const handleToggleWishlist = () => {
+    StoreService.toggleWishlist(product.id);
+    setIsWishlisted(!isWishlisted);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+      <div className="bg-[#0B1A10] border border-emerald-800 rounded-3xl max-w-4xl w-full text-white overflow-hidden relative shadow-2xl my-auto">
+        {/* Close Button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-black/70 backdrop-blur-md text-neutral-300 hover:text-white transition cursor-pointer"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <div className="grid grid-cols-1 md:grid-cols-2">
+          {/* Left Column: Interactive Image Gallery & 3D / 360 View */}
+          <div className="bg-black p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-emerald-900/60 relative">
+            {/* View Mode Toggle Tabs */}
+            <div className="flex items-center gap-2 mb-4">
+              <button
+                onClick={() => setActiveTab('360')}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+                  activeTab === '360'
+                    ? 'bg-[#0F7B3A] text-white'
+                    : 'bg-emerald-950 text-neutral-300 hover:text-white'
+                }`}
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> 360° View
+              </button>
+              <button
+                onClick={() => setActiveTab('3d')}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+                  activeTab === '3d'
+                    ? 'bg-[#0F7B3A] text-white'
+                    : 'bg-emerald-950 text-neutral-300 hover:text-white'
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" /> 3D Model
+              </button>
+              <button
+                onClick={() => setActiveTab('nutrition')}
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 transition cursor-pointer ${
+                  activeTab === 'nutrition'
+                    ? 'bg-[#0F7B3A] text-white'
+                    : 'bg-emerald-950 text-neutral-300 hover:text-white'
+                }`}
+              >
+                <Info className="w-3.5 h-3.5" /> Nutrition
+              </button>
+            </div>
+
+            {/* Display Area based on Tab */}
+            {activeTab === '360' && (
+              <div className="relative aspect-square rounded-2xl overflow-hidden border border-emerald-900 bg-black">
+                <img
+                  src={images[currentImageIndex]}
+                  alt={product.name}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition duration-300"
+                />
+                <div className="absolute bottom-3 left-3 right-3 bg-black/70 backdrop-blur-md px-3 py-1.5 rounded-full text-[11px] text-neutral-300 flex items-center justify-between">
+                  <span>Interactive 360° Inspection</span>
+                  <div className="flex items-center gap-1">
+                    {images.map((_, idx) => (
+                      <button
+                        key={idx}
+                        onClick={() => setCurrentImageIndex(idx)}
+                        className={`w-2 h-2 rounded-full transition ${
+                          currentImageIndex === idx ? 'bg-emerald-400 scale-125' : 'bg-neutral-600'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === '3d' && (
+              <div className="relative aspect-square rounded-2xl overflow-hidden border border-emerald-900 bg-black">
+                <Hero3DCanvas />
+              </div>
+            )}
+
+            {activeTab === 'nutrition' && (
+              <div className="relative aspect-square rounded-2xl overflow-hidden border border-emerald-900 bg-[#08120B] p-6 flex flex-col justify-between">
+                <div>
+                  <h4 className="font-bold text-white text-sm mb-3 flex items-center gap-2">
+                    <Info className="w-4 h-4 text-emerald-400" /> Nutritional Facts per 100g
+                  </h4>
+
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between py-1.5 border-b border-emerald-900/60">
+                      <span className="text-neutral-400">Protein Content</span>
+                      <strong className="text-emerald-400 font-bold">{product.nutrition.protein}</strong>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-emerald-900/60">
+                      <span className="text-neutral-400">Total Calories</span>
+                      <strong className="text-white">{product.nutrition.calories}</strong>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-emerald-900/60">
+                      <span className="text-neutral-400">Fat Content</span>
+                      <strong className="text-white">{product.nutrition.fat}</strong>
+                    </div>
+                    <div className="flex justify-between py-1.5 border-b border-emerald-900/60">
+                      <span className="text-neutral-400">Carbohydrates</span>
+                      <strong className="text-white">{product.nutrition.carbs}</strong>
+                    </div>
+                    {product.nutrition.iron && (
+                      <div className="flex justify-between py-1.5">
+                        <span className="text-neutral-400">Iron Density</span>
+                        <strong className="text-white">{product.nutrition.iron}</strong>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-black/60 p-3 rounded-xl border border-emerald-900 text-[11px] text-neutral-300">
+                  🌱 100% Antibiotic-Residue-Free certified by lab testing under iGO quality standards.
+                </div>
+              </div>
+            )}
+
+            {/* Thumbnail selector */}
+            {images.length > 1 && activeTab === '360' && (
+              <div className="flex items-center gap-2 mt-4 overflow-x-auto">
+                {images.map((img, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => setCurrentImageIndex(idx)}
+                    className={`w-14 h-14 rounded-xl overflow-hidden border-2 transition ${
+                      currentImageIndex === idx ? 'border-emerald-500 scale-105' : 'border-emerald-900 opacity-60'
+                    }`}
+                  >
+                    <img src={img} alt="thumb" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Product Info & Purchase Controls */}
+          <div className="p-6 flex flex-col justify-between space-y-4">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="bg-emerald-950 text-emerald-400 border border-emerald-800/80 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider">
+                  {product.freshnessGrade}
+                </span>
+                <button
+                  onClick={handleToggleWishlist}
+                  className="flex items-center gap-1 text-xs text-neutral-400 hover:text-emerald-400 transition"
+                >
+                  <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-emerald-500 text-emerald-500' : ''}`} />
+                  <span>{isWishlisted ? 'Saved' : 'Wishlist'}</span>
+                </button>
+              </div>
+
+              <h2 className="text-xl font-bold text-white mb-1">{product.name}</h2>
+
+              <div className="flex items-center gap-3 text-xs text-neutral-400 mb-3">
+                <div className="flex items-center gap-1 text-amber-400 font-bold">
+                  <Star className="w-4 h-4 fill-amber-400" /> {product.rating}
+                  <span className="text-neutral-500 font-normal">({product.reviewCount} reviews)</span>
+                </div>
+                <span>•</span>
+                <span>Cut: <strong>{product.boneType}</strong></span>
+                <span>•</span>
+                <span>Prep: <strong>{product.prepTimeMinutes} mins</strong></span>
+              </div>
+
+              <p className="text-xs text-neutral-300 leading-relaxed mb-4">
+                {product.description}
+              </p>
+
+              {/* TenderCuts Custom Cut Style Selector */}
+              <div className="space-y-2 mb-4 bg-black/60 p-3 rounded-2xl border border-emerald-900/80">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                    <ChefHat className="w-3.5 h-3.5" /> Select Butchery Cut Style
+                  </label>
+                  <span className="text-[10px] text-neutral-400">Fresh Cut on Order</span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {['Curry Cut', 'Biryani Cut', 'Boneless', 'Mince / Keema', 'Lollipop', 'Whole Cleaned'].map((style, sIdx) => (
+                    <button
+                      key={style}
+                      type="button"
+                      onClick={() => {
+                        // Keep selected state
+                      }}
+                      className={`p-1.5 rounded-xl text-[10px] font-bold border transition ${
+                        sIdx === 0
+                          ? 'bg-[#0F7B3A] border-emerald-400 text-white shadow'
+                          : 'bg-emerald-950/40 border-emerald-900/80 text-neutral-300 hover:border-emerald-700'
+                      }`}
+                    >
+                      {style}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Weight Options */}
+              <div className="space-y-2 mb-4">
+                <label className="block text-xs font-bold text-neutral-300 uppercase tracking-wider">
+                  Choose Portion Pack
+                </label>
+                <div className="space-y-2">
+                  {product.weightOptions.map((opt) => (
+                    <button
+                      key={opt.label}
+                      onClick={() => setSelectedWeight(opt)}
+                      className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition ${
+                        selectedWeight.label === opt.label
+                          ? 'bg-emerald-950/90 border-emerald-500 text-white font-bold'
+                          : 'bg-black/60 border-emerald-900 text-neutral-400 hover:text-white'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs">{opt.label}</div>
+                        <div className="text-[10px] text-neutral-500">{opt.servings} {opt.pieces && `• ${opt.pieces}`}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-sm font-black text-white">₹{opt.price}</div>
+                        {opt.originalPrice > opt.price && (
+                          <div className="text-[10px] text-neutral-500 line-through">₹{opt.originalPrice}</div>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Storage Instructions & Recipe Pairing */}
+              <div className="bg-black/60 border border-emerald-900 rounded-xl p-3 space-y-2 text-xs">
+                <div className="flex items-start gap-2">
+                  <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="text-white block">Storage Instruction:</strong>
+                    <span className="text-neutral-300 text-[11px]">{product.storageInstructions}</span>
+                  </div>
+                </div>
+                {product.recipePairing && (
+                  <div className="flex items-start gap-2 pt-2 border-t border-emerald-900">
+                    <Flame className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <div>
+                      <strong className="text-white block">Chef Recipe Pairing:</strong>
+                      <span className="text-neutral-300 text-[11px]">{product.recipePairing}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Quantity Selector & Add to Cart Button */}
+            <div className="pt-4 border-t border-emerald-900 flex items-center gap-4">
+              <div className="flex items-center bg-black border border-emerald-800 rounded-xl overflow-hidden">
+                <button
+                  onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                  className="px-3 py-2 text-neutral-400 hover:text-white transition font-bold"
+                >
+                  -
+                </button>
+                <span className="px-3 py-2 text-xs font-bold text-white">{quantity}</span>
+                <button
+                  onClick={() => setQuantity(quantity + 1)}
+                  className="px-3 py-2 text-neutral-400 hover:text-white transition font-bold"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                onClick={handleAddToCart}
+                className={`flex-1 py-3 px-6 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer shadow-lg ${
+                  added
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-[#0F7B3A] hover:bg-emerald-500 text-white shadow-emerald-950'
+                }`}
+              >
+                {added ? (
+                  <>
+                    <Check className="w-4 h-4" /> Added to Cart!
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-4 h-4" /> Add to Cart • ₹{selectedWeight.price * quantity}
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
